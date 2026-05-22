@@ -1,0 +1,12 @@
+line_item,type,amount_gbp_m
+Entry Enterprise Value,Use,306.27
+Seller Equity Purchase,Use,281.27
+Existing Debt Refinancing,Use,25.0
+Transaction Fees,Use,7.65675
+Financing Fees,Use,3.3000000000000003
+Minimum Cash Funded,Use,10.0
+Total Uses,Use,327.22675
+Senior Secured Debt,Source,165.0
+Second Lien / Shareholder Loan,Source,0.0
+Sponsor Equity Contribution,Source,162.22674999999998
+Total Sources,Source,327.22675

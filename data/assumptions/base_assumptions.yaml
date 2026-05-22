@@ -1,0 +1,208 @@
+company:
+  name: Northstar Services Group Ltd
+  sector: Software-enabled B2B services
+  currency: GBPm
+  description: Synthetic mid-market services platform used only for illustrative credit and sponsor return modelling.
+  data_disclaimer: All company, financial and transaction data is synthetic and illustrative. It is not investment advice.
+
+timeline:
+  historical_years: [FY2022, FY2023, FY2024]
+  forecast_years: [FY2025, FY2026, FY2027, FY2028, FY2029]
+
+historical_financials:
+  revenue: [172.0, 188.0, 205.0]
+  gross_margin: [0.438, 0.445, 0.452]
+  ebitda_margin: [0.152, 0.157, 0.166]
+  capex_pct_revenue: [0.030, 0.031, 0.032]
+  working_capital_movement: [1.2, 1.7, 2.1]
+  cash_taxes: [2.8, 3.4, 4.1]
+  cash_balance: [11.5, 13.0, 18.0]
+  debt_balance: [118.0, 134.0, 153.0]
+
+opening_balance_sheet:
+  opening_cash: 10.0
+  minimum_cash: 8.0
+  senior_secured_debt: 165.0
+  rcf_capacity: 30.0
+  opening_rcf_draw: 0.0
+
+debt:
+  mandatory_amortisation_pct_opening_debt: 0.025
+  cash_sweep_pct: 0.50
+  rcf_cash_interest_spread: 0.0125
+  allow_negative_cash: false
+  pik_interest_rate: 0.000
+
+covenants:
+  warning_buffer_pct: 0.10
+  max_net_leverage:
+    FY2025: 5.25
+    FY2026: 5.00
+    FY2027: 4.75
+    FY2028: 4.50
+    FY2029: 4.25
+  min_interest_coverage:
+    FY2025: 2.00
+    FY2026: 2.10
+    FY2027: 2.20
+    FY2028: 2.30
+    FY2029: 2.40
+  min_liquidity:
+    FY2025: 8.0
+    FY2026: 8.0
+    FY2027: 8.0
+    FY2028: 8.0
+    FY2029: 8.0
+  min_fixed_charge_coverage:
+    FY2025: 1.00
+    FY2026: 1.00
+    FY2027: 1.05
+    FY2028: 1.05
+    FY2029: 1.10
+
+scenarios:
+  base:
+    label: Base Case
+    revenue_growth: [0.050, 0.050, 0.045, 0.040, 0.035]
+    gross_margin: [0.455, 0.458, 0.460, 0.462, 0.465]
+    ebitda_margin: [0.170, 0.173, 0.175, 0.178, 0.180]
+    capex_pct_revenue: [0.032, 0.032, 0.032, 0.031, 0.031]
+    working_capital_pct_revenue_change: 0.100
+    working_capital_drag_pct_revenue: 0.004
+    cash_tax_pct_ebitda: 0.115
+    cash_interest_rate: 0.080
+    exit_ev_ebitda_multiple: 8.5
+  downside:
+    label: Downside Case
+    revenue_growth: [0.000, -0.020, 0.010, 0.020, 0.030]
+    gross_margin: [0.442, 0.438, 0.440, 0.444, 0.448]
+    ebitda_margin: [0.150, 0.142, 0.145, 0.150, 0.155]
+    capex_pct_revenue: [0.032, 0.031, 0.031, 0.030, 0.030]
+    working_capital_pct_revenue_change: 0.125
+    working_capital_drag_pct_revenue: 0.012
+    cash_tax_pct_ebitda: 0.090
+    cash_interest_rate: 0.0875
+    exit_ev_ebitda_multiple: 7.5
+  stress:
+    label: Stress Case
+    revenue_growth: [-0.080, -0.060, 0.000, 0.020, 0.020]
+    gross_margin: [0.420, 0.405, 0.410, 0.420, 0.430]
+    ebitda_margin: [0.125, 0.112, 0.118, 0.130, 0.140]
+    capex_pct_revenue: [0.030, 0.028, 0.027, 0.027, 0.027]
+    working_capital_pct_revenue_change: 0.140
+    working_capital_drag_pct_revenue: 0.025
+    cash_tax_pct_ebitda: 0.050
+    cash_interest_rate: 0.115
+    exit_ev_ebitda_multiple: 6.0
+
+recovery:
+  ev_ebitda_multiples: [5.0, 6.0, 7.0, 8.0, 9.0]
+  ebitda_cases:
+    trough: 1.00
+    haircut_10_pct: 0.90
+    haircut_20_pct: 0.80
+
+restructuring:
+  base_case: stress
+  options:
+    no_restructuring:
+      label: No Restructuring
+      pik_toggle: false
+      pik_cash_interest_deferral_pct: 0.00
+      sponsor_equity_injection: 0.0
+      debt_haircut_pct: 0.00
+      asset_sale_proceeds: 0.0
+      asset_sale_debt_paydown_pct: 0.00
+      annual_cost_savings: 0.0
+      capex_reduction: 0.0
+      maturity_extension: false
+    pik_deferral:
+      label: PIK Interest / Deferral
+      pik_toggle: true
+      pik_cash_interest_deferral_pct: 0.45
+      sponsor_equity_injection: 0.0
+      debt_haircut_pct: 0.00
+      asset_sale_proceeds: 0.0
+      asset_sale_debt_paydown_pct: 0.00
+      annual_cost_savings: 0.0
+      capex_reduction: 0.0
+      maturity_extension: true
+    sponsor_equity_injection:
+      label: Sponsor Equity Injection
+      pik_toggle: false
+      pik_cash_interest_deferral_pct: 0.00
+      sponsor_equity_injection: 25.0
+      debt_haircut_pct: 0.00
+      asset_sale_proceeds: 0.0
+      asset_sale_debt_paydown_pct: 0.65
+      annual_cost_savings: 0.0
+      capex_reduction: 0.0
+      maturity_extension: true
+    debt_haircut:
+      label: Debt Haircut
+      pik_toggle: false
+      pik_cash_interest_deferral_pct: 0.00
+      sponsor_equity_injection: 0.0
+      debt_haircut_pct: 0.18
+      asset_sale_proceeds: 0.0
+      asset_sale_debt_paydown_pct: 0.00
+      annual_cost_savings: 0.0
+      capex_reduction: 0.0
+      maturity_extension: true
+    asset_sale:
+      label: Asset Sale
+      pik_toggle: false
+      pik_cash_interest_deferral_pct: 0.00
+      sponsor_equity_injection: 0.0
+      debt_haircut_pct: 0.00
+      asset_sale_proceeds: 18.0
+      asset_sale_debt_paydown_pct: 0.80
+      annual_cost_savings: 0.0
+      capex_reduction: 0.0
+      maturity_extension: true
+    cost_savings_capex_reduction:
+      label: Cost Savings / Capex Reduction
+      pik_toggle: false
+      pik_cash_interest_deferral_pct: 0.00
+      sponsor_equity_injection: 0.0
+      debt_haircut_pct: 0.00
+      asset_sale_proceeds: 0.0
+      asset_sale_debt_paydown_pct: 0.00
+      annual_cost_savings: 5.0
+      capex_reduction: 3.0
+      maturity_extension: false
+    combined_package:
+      label: Combined Restructuring Package
+      pik_toggle: true
+      pik_cash_interest_deferral_pct: 0.35
+      sponsor_equity_injection: 25.0
+      debt_haircut_pct: 0.12
+      asset_sale_proceeds: 15.0
+      asset_sale_debt_paydown_pct: 0.80
+      annual_cost_savings: 5.0
+      capex_reduction: 2.5
+      maturity_extension: true
+
+lbo:
+  entry_ev_ebitda_multiple: 9.0
+  existing_debt_refinanced: 25.0
+  transaction_fees_pct_ev: 0.025
+  financing_fees_pct_debt: 0.020
+  minimum_cash_funded: 10.0
+  senior_debt: 165.0
+  second_lien_debt: 0.0
+  exit_year: FY2029
+  sponsor_hold_period_years: 5
+  exit_multiple_range: [6.0, 7.0, 8.0, 8.5, 9.0, 10.0]
+  ebitda_sensitivity_cases: [0.85, 1.00, 1.15]
+  entry_multiple_sensitivity: [8.0, 9.0, 10.0]
+  interest_rate_sensitivity: [-0.010, 0.000, 0.010]
+
+value_creation:
+  label: Value Creation Case
+  incremental_revenue_growth: [0.020, 0.020, 0.015, 0.010, 0.010]
+  incremental_ebitda_margin: [0.005, 0.010, 0.013, 0.015, 0.015]
+  cost_savings_annual: [1.0, 2.5, 4.0, 5.0, 5.0]
+  working_capital_improvement_pct_revenue: 0.004
+  capex_reduction_pct_revenue: 0.004
+  exit_ev_ebitda_multiple: 9.0

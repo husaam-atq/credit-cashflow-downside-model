@@ -1,0 +1,8 @@
+option_key,option,ending_liquidity,ending_net_leverage,covenant_breach_status,lender_recovery_pct,implied_equity_value,stabilises_company,ranking_score,recommendation_rank,recommendation
+combined_package,Combined Restructuring Package,69.5371875,2.8394004129291943,PASS,100.0,96.46933232400004,True,107.03657399570805,1,Preferred
+cost_savings_capex_reduction,Cost Savings / Capex Reduction,28.5,4.732747268446256,BREACH,100.0,39.05986982400003,False,61.94752731553744,2,Viable
+debt_haircut,Debt Haircut,30.0,5.537326755265418,BREACH,100.0,11.94736982400002,False,54.126732447345816,3,Viable
+sponsor_equity_injection,Sponsor Equity Injection,25.0,5.78468875998092,BREACH,97.98252637090911,5.559869824000032,False,49.9952492670999,4,Limited
+asset_sale,Asset Sale,18.0,6.141389621741353,BREACH,95.49921539240509,0.0,False,45.6746469265823,5,Limited
+no_restructuring,No Restructuring,0.0,6.752837506421241,BREACH,88.8515382503226,0.0,False,39.98319221264517,6,Limited
+pik_deferral,PIK Interest / Deferral,18.047812500000003,6.752837506421241,BREACH,80.51793226128011,0.0,False,38.94024139257605,7,Limited
