@@ -141,9 +141,5 @@ This is a synthetic, illustrative model. It excludes monthly liquidity modelling
 - Two-dimensional heatmaps for EBITDA, leverage, recovery and exit multiple sensitivity.
 - Covenant amendment fee and restructuring economics module.
 
-## CV Bullet
-Credit Cashflow, LBO Returns & Downside Case Model | Python, pandas, Streamlit
-- Built a Python/Excel-style private credit and PE investment analytics model for a synthetic leveraged company, forecasting revenue, EBITDA, free cash flow, liquidity and debt-service capacity across base, downside and stress cases. Modelled base-case deleveraging from 4.0x to 1.7x net debt/EBITDA, downside covenant breaches in FY2026, FY2027, stress-case lender recovery of 54% to 98%, and sponsor returns from 1.9x / 14.0% in the base case to 3.1x / 25.1% under a value creation case.
-
 Short version:
 - Built a Python/Excel-style credit and LBO model for a synthetic leveraged company, analysing cashflow, leverage, covenant headroom, lender recovery, restructuring options and sponsor MOIC/IRR across base, downside, stress and value creation cases.
