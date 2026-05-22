@@ -24,6 +24,21 @@ st.set_page_config(
     layout="wide",
 )
 
+SCENARIO_COLORS = {
+    "Base Case": "#1f4e79",
+    "Downside Case": "#f4b183",
+    "Stress Case": "#c00000",
+    "Value Creation Case": "#70ad47",
+}
+
+SYNTHETIC_DISCLAIMER = (
+    "This project uses synthetic illustrative financials for a fictional leveraged company. "
+    "It demonstrates private credit, restructuring and PE investment analytics workflows; "
+    "it is not investment advice and does not analyse a real borrower."
+)
+
+px.defaults.template = "plotly_white"
+
 
 @st.cache_data(show_spinner=False)
 def load_model_pack() -> tuple[dict[str, pd.DataFrame], dict]:
@@ -146,6 +161,10 @@ def fmt_gbp(value: float) -> str:
     return f"GBP {value:,.1f}m"
 
 
+def fmt_gbp_number(value: float) -> str:
+    return f"{value:,.1f}"
+
+
 def fmt_multiple(value: float) -> str:
     return f"{value:.1f}x"
 
@@ -154,16 +173,42 @@ def fmt_pct(value: float) -> str:
     return f"{value * 100:.1f}%"
 
 
+def final_by_scenario(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    return (
+        df.sort_values(["scenario", "year"])
+        .groupby("scenario", as_index=False)
+        .tail(1)[["scenario", column]]
+    )
+
+
+def minimum_covenant_headroom(covenants_df: pd.DataFrame) -> pd.DataFrame:
+    return (
+        covenants_df.groupby(["scenario", "year"], as_index=False)["headroom_pct"]
+        .min()
+        .assign(headroom_pct=lambda df: df["headroom_pct"] * 100)
+    )
+
+
+def status_badge(status: str) -> str:
+    return "Covenant breach" if status == "BREACH" else "Covenant compliant"
+
+
 outputs, assumptions = load_model_pack()
 historical = outputs["historical_financials"]
+combined_outputs = outputs["combined_model_outputs"]
+combined_metrics = outputs["credit_metrics"]
+combined_covenants = outputs["covenant_analysis"]
 
 st.title("Credit Cashflow, LBO Returns & Downside Case Model")
-st.caption(
-    "Synthetic illustrative data only. This dashboard demonstrates modelling logic and is not investment advice."
+st.caption(SYNTHETIC_DISCLAIMER)
+st.markdown(
+    "A Python/Excel-style private markets model covering credit forecast, covenants, "
+    "liquidity, recovery, restructuring, LBO returns and value creation for a synthetic "
+    "sponsor-backed borrower."
 )
 
 with st.sidebar:
-    st.header("Controls")
+    st.header("Selected Case Controls")
     scenario = st.selectbox("Scenario", SCENARIO_ORDER, index=0)
     revenue_growth_shock = st.slider("Revenue growth shock", -10.0, 10.0, 0.0, 0.5) / 100
     ebitda_margin_shock = st.slider("EBITDA margin shock", -5.0, 5.0, 0.0, 0.25) / 100
@@ -199,6 +244,9 @@ trough_ebitda = float(financials["ebitda"].min())
 peak_debt = float(financials["ending_gross_debt"].max())
 lender_recovery = min(1.0, (trough_ebitda * ev_ebitda_multiple) / peak_debt) if peak_debt else 0.0
 current_covenant_status = "BREACH" if covenants["status"].eq("BREACH").any() else "PASS"
+minimum_liquidity = float(metrics["minimum_liquidity"].min())
+peak_liquidity_shortfall = float(financials["liquidity_shortfall"].max())
+minimum_headroom = float(covenants["headroom_pct"].min())
 sponsor_return = sponsor_return_from_controls(
     assumptions,
     historical,
@@ -207,19 +255,23 @@ sponsor_return = sponsor_return_from_controls(
     exit_multiple,
 )
 
-kpi_cols = st.columns(5)
-kpi_cols[0].metric("Latest EBITDA", fmt_gbp(float(latest_financial["ebitda"])))
-kpi_cols[1].metric("Ending Cash", fmt_gbp(float(latest_financial["ending_cash"])))
-kpi_cols[2].metric("Ending Net Debt", fmt_gbp(float(latest_financial["ending_net_debt"])))
+kpi_cols = st.columns(4)
+kpi_cols[0].metric("EBITDA (GBPm)", fmt_gbp_number(float(latest_financial["ebitda"])))
+kpi_cols[1].metric("Cash (GBPm)", fmt_gbp_number(float(latest_financial["ending_cash"])))
+kpi_cols[2].metric("Net Debt (GBPm)", fmt_gbp_number(float(latest_financial["ending_net_debt"])))
 kpi_cols[3].metric("Net Leverage", fmt_multiple(float(latest_metric["net_leverage"])))
-kpi_cols[4].metric("Interest Coverage", fmt_multiple(float(latest_metric["interest_coverage"])))
 
-kpi_cols = st.columns(5)
-kpi_cols[0].metric("Covenant Status", current_covenant_status)
-kpi_cols[1].metric("Lender Recovery", fmt_pct(lender_recovery))
-kpi_cols[2].metric("Sponsor MOIC", fmt_multiple(sponsor_return["moic"]))
-kpi_cols[3].metric("Sponsor IRR", fmt_pct(sponsor_return["irr"]))
-kpi_cols[4].metric("Exit Equity Value", fmt_gbp(sponsor_return["exit_equity"]))
+kpi_cols = st.columns(4)
+kpi_cols[0].metric("Interest Cover", fmt_multiple(float(latest_metric["interest_coverage"])))
+kpi_cols[1].metric("Covenant", current_covenant_status)
+kpi_cols[2].metric("Min Liquidity (GBPm)", fmt_gbp_number(minimum_liquidity))
+kpi_cols[3].metric("Peak Shortfall (GBPm)", fmt_gbp_number(peak_liquidity_shortfall))
+
+kpi_cols = st.columns(4)
+kpi_cols[0].metric("Lender Recovery", fmt_pct(lender_recovery))
+kpi_cols[1].metric("Sponsor MOIC", fmt_multiple(sponsor_return["moic"]))
+kpi_cols[2].metric("Sponsor IRR", fmt_pct(sponsor_return["irr"]))
+kpi_cols[3].metric("Exit Equity (GBPm)", fmt_gbp_number(sponsor_return["exit_equity"]))
 
 tabs = st.tabs(
     [
@@ -235,15 +287,42 @@ tabs = st.tabs(
 
 with tabs[0]:
     st.subheader("Credit Forecast")
-    chart_df = financials.melt(
+    st.caption("All-scenario view from the generated model pack, followed by selected-case detail.")
+    all_chart_df = combined_outputs.melt(
         id_vars=["scenario", "year"],
         value_vars=["revenue", "ebitda"],
         var_name="Metric",
         value_name="GBPm",
     )
     st.plotly_chart(
-        px.line(chart_df, x="year", y="GBPm", color="Metric", markers=True, title="Revenue and EBITDA"),
-        use_container_width=True,
+        px.line(
+            all_chart_df,
+            x="year",
+            y="GBPm",
+            color="scenario",
+            line_dash="Metric",
+            markers=True,
+            color_discrete_map=SCENARIO_COLORS,
+            title="Revenue and EBITDA by Scenario",
+        ),
+        width="stretch",
+    )
+    selected_chart_df = financials.melt(
+        id_vars=["scenario", "year"],
+        value_vars=["revenue", "ebitda"],
+        var_name="Metric",
+        value_name="GBPm",
+    )
+    st.plotly_chart(
+        px.line(
+            selected_chart_df,
+            x="year",
+            y="GBPm",
+            color="Metric",
+            markers=True,
+            title=f"Selected Case Operating Forecast: {financials['scenario'].iloc[0]}",
+        ),
+        width="stretch",
     )
     st.dataframe(
         financials[
@@ -260,24 +339,77 @@ with tabs[0]:
                 "mandatory_amortisation",
                 "optional_cash_sweep",
                 "ending_cash",
+                "ending_liquidity",
+                "liquidity_shortfall",
                 "ending_net_debt",
             ]
         ],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
 with tabs[1]:
     st.subheader("Covenant & Liquidity")
+    st.caption("Credit committee view of leverage, coverage, liquidity and covenant headroom.")
     st.plotly_chart(
-        px.line(metrics, x="year", y="net_leverage", markers=True, title="Net Leverage"),
-        use_container_width=True,
+        px.line(
+            combined_metrics,
+            x="year",
+            y="net_leverage",
+            color="scenario",
+            markers=True,
+            color_discrete_map=SCENARIO_COLORS,
+            title="Net Leverage by Scenario",
+        ),
+        width="stretch",
     )
     st.plotly_chart(
-        px.line(metrics, x="year", y="minimum_liquidity", markers=True, title="Cash + Undrawn RCF"),
-        use_container_width=True,
+        px.line(
+            combined_metrics,
+            x="year",
+            y="interest_coverage",
+            color="scenario",
+            markers=True,
+            color_discrete_map=SCENARIO_COLORS,
+            title="Interest Coverage by Scenario",
+        ),
+        width="stretch",
     )
-    st.dataframe(covenants, use_container_width=True, hide_index=True)
+    st.plotly_chart(
+        px.line(
+            combined_metrics,
+            x="year",
+            y="minimum_liquidity",
+            color="scenario",
+            markers=True,
+            color_discrete_map=SCENARIO_COLORS,
+            title="Cash + Undrawn RCF by Scenario",
+        ),
+        width="stretch",
+    )
+    st.plotly_chart(
+        px.line(
+            minimum_covenant_headroom(combined_covenants),
+            x="year",
+            y="headroom_pct",
+            color="scenario",
+            markers=True,
+            color_discrete_map=SCENARIO_COLORS,
+            title="Minimum Covenant Headroom by Scenario",
+        ),
+        width="stretch",
+    )
+    st.markdown("**Selected-case covenant tests**")
+    st.dataframe(covenants, width="stretch", hide_index=True)
+    shortfalls = financials.loc[
+        financials["liquidity_shortfall"].gt(0),
+        ["year", "ending_cash", "ending_liquidity", "liquidity_shortfall", "ending_rcf_drawn"],
+    ]
+    if shortfalls.empty:
+        st.success("Selected case has no liquidity shortfall.")
+    else:
+        st.warning("Selected case has liquidity shortfalls.")
+        st.dataframe(shortfalls, width="stretch", hide_index=True)
 
 with tabs[2]:
     st.subheader("Recovery Analysis")
@@ -292,10 +424,11 @@ with tabs[2]:
             markers=True,
             title="Lender Recovery by EV/EBITDA Multiple",
         ),
-        use_container_width=True,
+        width="stretch",
     )
-    st.metric("Selected Case Recovery", fmt_pct(lender_recovery))
-    st.dataframe(recovery, use_container_width=True, hide_index=True)
+    st.metric("Selected Case Recovery at Chosen Multiple", fmt_pct(lender_recovery))
+    st.caption("Recovery uses trough EBITDA, selected EV/EBITDA multiple and peak debt claim.")
+    st.dataframe(recovery, width="stretch", hide_index=True)
 
 with tabs[3]:
     st.subheader("Restructuring Options")
@@ -315,69 +448,98 @@ with tabs[3]:
             color="recommendation",
             title="Ending Net Leverage by Restructuring Option",
         ),
-        use_container_width=True,
+        width="stretch",
     )
-    st.dataframe(restructuring, use_container_width=True, hide_index=True)
+    st.plotly_chart(
+        px.bar(
+            restructuring.sort_values("recommendation_rank"),
+            x="option",
+            y="lender_recovery_pct",
+            color="recommendation",
+            title="Lender Recovery by Restructuring Option",
+        ),
+        width="stretch",
+    )
+    st.caption(
+        "The combined package ranks best because it combines liquidity support, debt reduction "
+        "and operating improvement. PIK-only preserves cash but increases the debt claim."
+    )
+    st.dataframe(restructuring, width="stretch", hide_index=True)
 
 with tabs[4]:
     st.subheader("LBO Returns")
     lbo_returns = outputs["lbo_returns_analysis"]
     sources = create_sources_and_uses(assumptions, historical)
-    st.metric("Current Entry Enterprise Value", fmt_gbp(sponsor_return["entry_ev"]))
-    st.metric("Current Sponsor Equity Contribution", fmt_gbp(sponsor_return["sponsor_equity"]))
+    left_metric, right_metric = st.columns(2)
+    left_metric.metric("Current Entry Enterprise Value", fmt_gbp(sponsor_return["entry_ev"]))
+    right_metric.metric("Current Sponsor Equity Contribution", fmt_gbp(sponsor_return["sponsor_equity"]))
+    lbo_plot = lbo_returns.assign(sponsor_irr_pct=lambda df: df["sponsor_irr"] * 100).melt(
+        id_vars=["scenario"],
+        value_vars=["sponsor_moic", "sponsor_irr_pct"],
+        var_name="Return Metric",
+        value_name="Value",
+    )
     st.plotly_chart(
         px.bar(
-            lbo_returns,
+            lbo_plot,
             x="scenario",
-            y="sponsor_moic",
-            color="scenario",
-            title="Sponsor MOIC by Scenario",
+            y="Value",
+            color="Return Metric",
+            title="Sponsor MOIC and IRR by Scenario",
+            barmode="group",
         ),
-        use_container_width=True,
+        width="stretch",
     )
     sensitivity = outputs["exit_returns_sensitivity"]
     base_sensitivity = sensitivity[
         sensitivity["exit_ebitda_factor"].eq(1.0)
         & sensitivity["entry_ev_ebitda_multiple"].eq(9.0)
         & sensitivity["interest_rate_shock"].eq(0.0)
-    ]
+    ].assign(sponsor_irr_pct=lambda df: df["sponsor_irr"] * 100)
     st.plotly_chart(
         px.line(
             base_sensitivity,
             x="exit_ev_ebitda_multiple",
-            y=["sponsor_moic", "sponsor_irr"],
+            y=["sponsor_moic", "sponsor_irr_pct"],
             markers=True,
             title="MOIC / IRR by Exit Multiple",
         ),
-        use_container_width=True,
+        width="stretch",
     )
     left, right = st.columns(2)
-    left.dataframe(sources, use_container_width=True, hide_index=True)
-    right.dataframe(lbo_returns, use_container_width=True, hide_index=True)
+    left.dataframe(sources, width="stretch", hide_index=True)
+    right.dataframe(lbo_returns, width="stretch", hide_index=True)
 
 with tabs[5]:
     st.subheader("Value Creation Bridge")
     bridge = outputs["value_creation_bridge"]
+    bridge_plot = bridge.assign(
+        driver_type=lambda df: df["bridge_item"].where(
+            df["bridge_item"].isin(["Entry Equity Value", "Exit Equity Value"]),
+            "Value Creation Driver",
+        )
+    )
     st.plotly_chart(
         px.bar(
-            bridge,
+            bridge_plot,
             x="bridge_item",
             y="amount_gbp_m",
+            color="driver_type",
             title="Equity Value Creation Bridge",
         ),
-        use_container_width=True,
+        width="stretch",
     )
-    st.dataframe(bridge, use_container_width=True, hide_index=True)
+    st.dataframe(bridge, width="stretch", hide_index=True)
 
 with tabs[6]:
     st.subheader("Investment Memo Summary")
     st.markdown(
         f"""
-        **Lender view:** base case deleveraging and covenant compliance are supportable, while downside and stress cases require close liquidity monitoring and early amendment planning.
+        **Lender view:** base case deleveraging and covenant compliance are supportable, while downside and stress cases require close liquidity monitoring, early amendment planning and recovery analysis.
 
-        **Sponsor view:** base case returns depend on disciplined debt paydown and exit valuation. The value creation case improves EBITDA, cash conversion and exit equity value.
+        **Sponsor view:** base case returns depend on disciplined debt paydown and exit valuation. The value creation case improves EBITDA, cash conversion and exit equity value; the stress case shows equity impairment where enterprise value no longer covers net debt.
 
-        **Current dashboard case:** {scenario} with net leverage of {fmt_multiple(float(latest_metric['net_leverage']))}, lender recovery of {fmt_pct(lender_recovery)} and sponsor return of {fmt_multiple(sponsor_return['moic'])} / {fmt_pct(sponsor_return['irr'])}.
+        **Current dashboard case:** {scenario} with FY2029 net leverage of {fmt_multiple(float(latest_metric['net_leverage']))}, minimum liquidity of {fmt_gbp(minimum_liquidity)}, lender recovery of {fmt_pct(lender_recovery)} and sponsor return of {fmt_multiple(sponsor_return['moic'])} / {fmt_pct(sponsor_return['irr'])}.
         """
     )
-    st.dataframe(outputs["lbo_returns_analysis"], use_container_width=True, hide_index=True)
+    st.dataframe(outputs["lbo_returns_analysis"], width="stretch", hide_index=True)
